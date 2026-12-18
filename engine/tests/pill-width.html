@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- The dragged tab pill takes the width of the tab under it. Run: tests/run.sh
+     No glass engine (a stub): only the pill's geometry is tested. -->
+<style>body{margin:0;font:14px sans-serif}#bar{position:relative;display:flex;width:max-content;margin:100px;padding:4px;height:44px}
+#bar [role=tab]{padding:0 14px;border:0;background:none}</style>
+<div id="bar" role="tablist"><button role="tab" aria-selected="true">A</button><button role="tab">A much much longer tab</button><button role="tab">B</button></div>
+<pre id="out">running</pre>
+<script>/* headless virtual time does not run animation frames */
+window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.cancelAnimationFrame = clearTimeout;</script>
+<script src="../glass-components.js"></script>
+<script>
+addEventListener("error", (e) => (out.textContent = "FAIL " + e.message));
+const nop = () => {};
+const stub = () => new Proxy({}, { get: (_, k) => (k === "then" || k === "capabilities" || k === "animateTo" || k === "maxSlabs" || k === "__lgui" ? undefined : k === "current" ? {} : k === "attach" ? stub : nop) });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const bar = document.getElementById("bar");
+  const c = GlasswrightUI(stub()).tabs(bar, { refractContent: true });
+  const tabs = [...bar.querySelectorAll("[role=tab]")];
+  const centre = tabs.map((t) => { const r = t.getBoundingClientRect(); return r.left + r.width / 2; });
+  const wide = tabs.map((t) => t.offsetWidth);
+  const y = bar.getBoundingClientRect().top + 20;
+  const send = (type, x) => tabs[0].dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX: x, clientY: y }));
+  const width = async (x) => { send("pointermove", x); await sleep(2000); return c.lensRect().w; };
+  await sleep(500);
+  send("pointerdown", centre[0]);
+  send("pointermove", centre[0] + 8);
+  const onShort = await width(centre[0]);
+  const between = await width((centre[0] + centre[1]) / 2);
+  const onLong = await width(centre[1]);
+  const back = await width(centre[2]);
+  const grown = wide[1] - wide[0];
+  const bad = [];
+  if (!(Math.abs(onLong - onShort - grown) < 2)) bad.push("long tab");
+  if (!(between > onShort + grown * 0.25 && between < onLong - grown * 0.25)) bad.push("half way");
+  if (!(Math.abs(back - onShort - (wide[2] - wide[0])) < 2)) bad.push("last tab");
+  out.textContent = (bad.length ? "FAIL " + bad.join(", ") : "PASS") + " widths " + [onShort, between, onLong, back].map((v) => v.toFixed(1)) + " tabs " + wide;
+})().catch((e) => (out.textContent = "FAIL " + e.stack));
+</script>
