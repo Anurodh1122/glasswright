@@ -298,7 +298,7 @@ fn glass(p: vec2f, under: vec3f, i: u32) -> vec3f {
         return mix(out, dockDark(p, d.x, d.yz), cover);
     }
 
-    // slab's dome refraction (refractOf): sample toward the centre,
+    // dome refraction: sample toward the centre,
     // offset = -n * proximity^curve * refract * short half-edge
     // The bevel is a fixed width at most, so a large pane bends only at its rim
     // and shows what is behind its middle as it is.
@@ -309,7 +309,7 @@ fn glass(p: vec2f, under: vec3f, i: u32) -> vec3f {
         // inside the bevel nothing bends: what is behind, frosted, in one look
         c = backdrop(p, G.look[0].w * select(1.0, G.look[1].w, tile));
     } else {
-    // refraction normal: blend to the stadium normal away from the rim (slab geoOf)
+    // refraction normal: blend to the stadium normal away from the rim
     let n = normalize(mix(d.yz, sdBox(pc, half, short, G.look[4].y).yz, smoothstep(0.0, 0.35 * short, -d.x)) + vec2f(1e-6, 0.0));
     let refr = G.look[0].x * select(1.0, G.look[1].z, tile);
     let off = -n * pow(prox, G.look[0].y) * refr * bevel;
@@ -501,8 +501,8 @@ fn pillColorOps(cIn: vec3f, sd: f32, n: vec2f, short: f32, sat: f32, lift: f32, 
 // second ring inside the pill's own.
 var<private> through_lens: f32 = 0.0;
 
-// The tab bar's body, (fitted)
-// 2026-12-14): what is behind, blurred very little and bent inward by the shift
+// The tab bar's body (fitted): what
+// is behind, blurred very little and bent inward by the shift
 // measured on the reference bar, toned with its face colour values, the colour
 // directly behind showing toward the rim. Over another shape (a window pane)
 // `under` is kept, which is frosted already, and only toned.
