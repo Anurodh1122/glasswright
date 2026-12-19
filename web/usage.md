@@ -5,13 +5,9 @@ A WebGPU glass renderer for DOM pages. Hosts (`<button>`, `<div>`, `<nav>`, ...)
 ## What is included
 
 ```
-engine/glass-engine.js       the engine (window.Glasswright). Vanilla JS, no build, no deps.
-engine/glass-components.js   optional component layer (window.GlasswrightUI): button, badge, card,
+web/glass-engine.js       the engine (window.Glasswright). Vanilla JS, no build, no deps.
+web/glass-components.js   optional component layer (window.GlasswrightUI): button, badge, card,
                              toggle, slider, tabs, navbar, sheet, popover, field, generic glass.
-engine/components.html       full responsive demo page built only from the components
-                             (?bg=coral|grid|stripes|checker|text|mixed|photo|video, ?debug=1).
-engine/assets/backgrounds.js window.LGBackgrounds: seeded procedural patterned backgrounds (demo helper).
-engine/examples.html         small API demo.
 ```
 
 Requirements: a WebGPU browser (Chrome/Edge, Safari 18+, recent Firefox) on a secure context (`https://` or `http://localhost`; a plain LAN `http://` IP hides `navigator.gpu`). Without WebGPU the engine switches to a CSS `backdrop-filter` fallback (see [No WebGPU](#no-webgpu)).
@@ -19,8 +15,8 @@ Requirements: a WebGPU browser (Chrome/Edge, Safari 18+, recent Firefox) on a se
 ## Quick start
 
 ```html
-<script src="engine/glass-engine.js"></script>
-<script src="engine/glass-components.js"></script> <!-- optional -->
+<script src="web/glass-engine.js"></script>
+<script src="web/glass-components.js"></script> <!-- optional -->
 
 <nav id="nav" data-glass="navbar">...</nav>
 <button data-glass="button" data-variant="prominent">Book</button>
@@ -156,7 +152,7 @@ Set `adaptive` (0..1, or `true`/`false` as shorthand for 1/0, e.g. `attach(el, {
 .card { transition: color .18s; }
 ```
 
-Feature-detect with `engine.capabilities.bgAware`. Stats: `stats.bgAwareRuns`, `stats.bgAwareCpuMs`. Idle stays at 0 rAF. In the CSS fallback (no WebGPU) the attributes are never set: style the default (no `data-lg-tone`) state for good contrast. Up to 256 adaptive slabs are sampled per pass. Demo: the "Background-aware glass" section of `components.html`.
+Feature-detect with `engine.capabilities.bgAware`. Stats: `stats.bgAwareRuns`, `stats.bgAwareCpuMs`. Idle stays at 0 rAF. In the CSS fallback (no WebGPU) the attributes are never set: style the default (no `data-lg-tone`) state for good contrast. Up to 256 adaptive slabs are sampled per pass.
 
 ### Refracting live content
 
@@ -281,21 +277,21 @@ Accessibility is built in: native buttons, `role="switch"` with `aria-checked`, 
 
 ## Backgrounds and media
 
-- Glass shows refraction only when something with structure is behind it. Patterned backgrounds (grids, stripes, checkers, typography, coral-reef style detail) reveal the effect best; a flat colour shows only rim, shadow and tint. See `components.html?bg=grid|stripes|checker|text|mixed|coral`.
+- Glass shows refraction only when something with structure is behind it. Patterned backgrounds (grids, stripes, checkers, typography, coral-reef style detail) reveal the effect best; a flat colour shows only rim, shadow and tint.
 - Backgrounds work best page-sized with `attachment:"scroll"` so they move with content and stay in sync with the glass. For very tall narrow pages use a wide band with `repeat:"mirror"` so detail is not lost to the texture size cap.
-- Media (photos, video) are best as page CONTENT, not as the background: put `<img>`/`<video>` in the layout and register them with `engine.addContent(el)` (or put them inside a `data-glass-backdrop="dom"` container when using the components). Photo/video as the page background also works (`setBackground(videoEl)`, `?bg=photo|video` in the demo); video uploads only on new frames.
+- Media (photos, video) are best as page CONTENT, not as the background: put `<img>`/`<video>` in the layout and register them with `engine.addContent(el)` (or put them inside a `data-glass-backdrop="dom"` container when using the components). Photo/video as the page background also works (`setBackground(videoEl)`); video uploads only on new frames.
 - A canvas background that you repaint needs `engine.invalidateBackground()`.
 
 ## Guidelines
 
 - Prefer low blur (`frost` 0 to 2) for the clear look. Heavy frost hides refraction and dispersion and costs nothing extra, but flattens the effect.
-- Zero drift: keep glass pinned by letting the engine move hosts (`animateTo`/`setGeometry`, or component motion) rather than animating `transform` yourself. The engine writes the CSS `translate` and `scale` properties on driven hosts; avoid also setting those. Verify with `engine.debug.outlines = true` (or `?debug=1` in the demo): the host outline and the glass outline must coincide.
+- Zero drift: keep glass pinned by letting the engine move hosts (`animateTo`/`setGeometry`, or component motion) rather than animating `transform` yourself. The engine writes the CSS `translate` and `scale` properties on driven hosts; avoid also setting those. Verify with `engine.debug.outlines = true`: the host outline and the glass outline must coincide.
 - Rotated hosts: a static 2D rotation on the host itself (`transform: rotate(...)` or the `rotate` property) is followed: the glass, rim and refraction are rotated with the element. Skewed hosts and rotated ancestors still get the axis-aligned bounding box. A rotation that animates is picked up on the next style change; call `engine.relayout()` after changing it from script.
 - Sticky hosts are only treated as pinned after the engine has seen a scroll. At the top of a page their glass is drawn on the in-flow layer; use `position: fixed` for a top bar that must be right from the first frame.
 - Vertical tabs (`aria-orientation="vertical"`) support click and arrow keys; drag-to-scrub is horizontal only. Style the column layout yourself.
 - CSS animations the engine cannot detect: call `slab.track(ms)` or attach with `track:"always"`. After layout changes it cannot see, call `engine.relayout()`.
 - Fixed and sticky elements: supported. Use `layer:"overlay"` (the components do this for navbars, sheets, popovers). Do not apply `transform`, `filter` or `will-change: transform` on ancestors of fixed hosts (they become the containing block).
-- Pinned navbars that must not shimmer over scrolling content: use `backdrop:"dom"` on the slab (or `fixedBackdrop:"dom"` on the engine for all fixed hosts; the demo navbar uses `data-glass-backdrop="dom"`). With the default `"bg"` backdrop a fixed overlay refracts about 10 px stale for one frame at scroll start, because the main thread redraws it while the compositor scrolls. Use it (or put the host in a `data-glass-backdrop="dom"` container with components). The glass then blurs the live page through a CSS backdrop underlay in the same stacking order, rather than re-sampling the background texture. Trade-off: that surface shows a blurred DOM backdrop (reduced refraction fidelity) instead of the engine's lens.
+- Pinned navbars that must not shimmer over scrolling content: use `backdrop:"dom"` on the slab (or `fixedBackdrop:"dom"` on the engine for all fixed hosts). With the default `"bg"` backdrop a fixed overlay refracts about 10 px stale for one frame at scroll start, because the main thread redraws it while the compositor scrolls. Use it (or put the host in a `data-glass-backdrop="dom"` container with components). The glass then blurs the live page through a CSS backdrop underlay in the same stacking order, rather than re-sampling the background texture. Trade-off: that surface shows a blurred DOM backdrop (reduced refraction fidelity) instead of the engine's lens.
 - Mobile and performance: the engine renders only when something changed (zero work when idle), culls slabs outside the viewport, and steps render scale down when over `frameBudget`. Tiers cap texture size (mobile 2048 px, 4.2M texels; balanced 4096, 8.4M; high 4096, 16.8M). Pass `pixelRatio: 1` or lower `maxPixelRatio` on weak GPUs. Keep many tiny glass pills at low `frost`; fragment cost grows with covered area, not slab count. Prefer `quality: "mobile"` when targeting phones explicitly.
 - Hosts keep their own layout, text, colours and ARIA. The engine only sets `background: transparent`, `z-index` (if unset), `position: relative` (if static), and `translate`/`scale` while driving; all are restored on `detach()`.
 - Unlimited slabs are allowed, but components beyond `budget` or without an overlay layer render as CSS glass rather than being dropped.

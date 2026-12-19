@@ -1,4 +1,4 @@
-// Browser test (needs WebGPU): node engine/tests/measured.mjs
+// Browser test (needs WebGPU): node tests/measured.mjs
 // On flat grey 128 the recipe gives known values at a shape's centre:
 // clear 32.2 + 0.9483 * 128 = 153.6; regular (side >= 110 pt) tone curve at 128 = 123.2.
 // Regular on a 62 pt bar over the page (barLook 2): 134.3 by the small-shape curve.

@@ -848,7 +848,7 @@ fn lensPoint(I : Inst, ii : u32, p : vec2<f32>, g : Geo) -> vec3<f32> {
 }
 
 // ---------------- measured glass ----------------
-// The shaders/glass.wgsl recipe in CSS px (its lengths are px at 3x: / 3).
+// The wgsl/glass.wgsl recipe in CSS px (its lengths are px at 3x: / 3).
 // Blur uses the background pyramid, so it is close to, not equal to, a gaussian.
 fn lumaOf(c : vec3<f32>) -> f32 { return dot(c, LUMA); }
 fn soft(p : vec2<f32>, sigma : f32) -> vec3<f32> { return frost(p, p, p, sigma, false); }

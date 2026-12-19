@@ -1,4 +1,4 @@
-// Glass, a compact port of engine/glass-engine.js
+// Glass, a compact port of web/glass-engine.js
 // (sdCorner, refractOf, the dispersion split and part of colorOps).
 
 // One shape. kind: 0 glass body, 1 glass tile, 2 flat fill, 3 lens (a clear
@@ -419,7 +419,7 @@ fn labelled(p: vec2f, c: vec3f) -> vec3f {
 
 // ---- The web tab bar (Frame::pill_bar) ----
 // A translation of the web engine
-// (engine/glass-engine.js, WGSL_GLASS) for one bar and
+// (web/glass-engine.js, WGSL_GLASS) for one bar and
 // its pill, with the values the header passes (tune.ts SITE_TUNE_DARK,
 // SITE_BAR_DARK). Engine lengths are CSS px; here 1 CSS px = G.scale px.
 
